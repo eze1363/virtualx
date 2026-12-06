@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>VIRTUAL X</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #050510;
+    touch-action: none;
+    font-family: Tahoma, Arial, sans-serif;
+  }
+
+  canvas {
+    display: block;
+  }
+
+  #hud {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    color: #ffffff;
+    font-size: 13px;
+    z-index: 10;
+    text-shadow: 0 0 6px #000;
+    background: rgba(0,0,0,0.35);
+    padding: 8px 10px;
+    border-radius: 10px;
+    backdrop-filter: blur(8px);
+  }
+
+  #hud-title {
+    font-weight: bold;
+    color: #f4d27a;
+  }
+
+  #hud-sub {
+    font-size: 11px;
+    opacity: 0.85;
+    margin-top: 4px;
+  }
+
+  #joystick-zone {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    width: 140px;
+    height: 140px;
+    z-index: 20;
+  }
+
+  #joystick-base {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255,255,255,0.35);
+    box-shadow: 0 0 25px rgba(0,0,0,0.4);
+  }
+
+  #joystick-stick {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.65);
+    left: 40px;
+    top: 40px;
+    box-shadow: 0 0 18px rgba(0,0,0,0.35);
+  }
+
+  #action-panel {
+    position: fixed;
+    right: 12px;
+    bottom: 16px;
+    width: 180px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .game-btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 11px 12px;
+    color: white;
+    background: rgba(30, 30, 45, 0.82);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    backdrop-filter: blur(10px);
+    font-size: 13px;
+  }
+
+  .game-btn:active {
+    transform: scale(0.97);
+    background: rgba(80, 65, 120, 0.95);
+  }
+
+  #dialogue {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 175px;
+    z-index: 40;
+    background: rgba(10, 10, 20, 0.88);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 16px;
+    padding: 14px;
+    display: none;
+    box-shadow: 0 10px 35px rgba(0,0,0,0.5);
+    backdrop-filter: blur(12px);
+  }
+
+  #dialogue-name {
+    color: #f4d27a;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+
+  #dialogue-text {
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 12px;
+  }
+
+  #dialogue-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .choice-btn {
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 10px;
+    color: #fff;
+    background: #5d45c8;
+    font-size: 12px;
+  }
+
+  .choice-btn.secondary {
+    background: #3a3a4a;
+  }
+
+  .choice-btn.danger {
+    background: #9e2f45;
+  }
+
+  #age-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: radial-gradient(circle at top, #201b3d, #050510 65%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+  }
+
+  #age-card {
+    max-width: 420px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.45);
+    text-align: right;
+  }
+
+  #age-card h1 {
+    margin: 0 0 10px;
+    color: #f4d27a;
+    font-size: 24px;
+  }
+
+  #age-card p {
+    font-size: 13px;
+    line-height: 1.9;
+    color: rgba(255,255,255,0.85);
+  }
+
+  #age-card button {
+    width: 100%;
+    margin-top: 10px;
+    border: 0;
+    border-radius: 14px;
+    padding: 13px;
+    color: #fff;
+    background: #6b3fe7;
+    font-size: 15px;
+  }
+
+  #private-fade {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: #050510;
+    color: white;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+  }
+
+  #private-fade div {
+    max-width: 340px;
+    line-height: 1.9;
+  }
+
+  #error-log {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    max-height: 40%;
+    overflow-y: auto;
+    background: rgba(190,0,0,0.92);
+    color: #fff;
+    font: 12px monospace;
+    padding: 8px;
+    display: none;
+    z-index: 999;
+    white-space: pre-wrap;
+    direction: ltr;
+  }
+</style>
+</head>
+<body>
+
+<div id="age-gate">
+  <div id="age-card">
+    <h1>VIRTUAL X</h1>
+    <p>
+      این نسخه شامل سیستم روابط بزرگسالانه غیرصریح است.
+      برای ادامه باید تایید کنید که ۱۸ سال یا بیشتر دارید.
+      همه تعاملات در بازی بر پایه رضایت، امکان رد کردن و لغو فوری طراحی شده‌اند.
+    </p>
+    <button id="age-confirm">من ۱۸ سال یا بیشتر دارم</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="hud-title">VIRTUAL X — v0.1</div>
+  <div id="hud-sub">محله آزمایشی، حرکت، دوربین، ذخیره، چارچوب روابط ۱۸+</div>
+</div>
+
+<div id="error-log"></div>
+
+<div id="joystick-zone">
+  <div id="joystick-base"></div>
+  <div id="joystick-stick"></div>
+</div>
+
+<div id="action-panel">
+  <button class="game-btn" id="talk-btn">صحبت با نزدیک‌ترین NPC</button>
+  <button class="game-btn" id="romance-btn">تعامل رمانتیک مجاز</button>
+  <button class="game-btn" id="save-btn">ذخیره دستی</button>
+</div>
+
+<div id="dialogue">
+  <div id="dialogue-name">NPC</div>
+  <div id="dialogue-text">متن گفتگو</div>
+  <div id="dialogue-actions"></div>
+</div>
+
+<div id="private-fade">
+  <div>
+    <h2>زمان خصوصی</h2>
+    <p>
+      تعامل بزرگسالانه به صورت غیرصریح و fade-to-black نمایش داده می‌شود.
+      هر دو شخصیت بزرگسال هستند و تعامل فقط با رضایت انجام می‌شود.
+    </p>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script>
+window.onerror = function(msg, url, line) {
+  var log = document.getElementById('error-log');
+  log.style.display = 'block';
+  log.innerHTML += '<div>Error: ' + msg + ' | line: ' + line + '</div>';
+};
+
+document.getElementById('age-confirm').addEventListener('click', function() {
+  localStorage.setItem('virtualx_age_confirmed', 'yes');
+  document.getElementById('age-gate').style.display = 'none';
+});
+
+if (localStorage.getItem('virtualx_age_confirmed') === 'yes') {
+  document.getElementById('age-gate').style.display = 'none';
+}
+</script>
+
+<script type="module" src="./src/main.js"></script>
+
+</body>
+</html>
