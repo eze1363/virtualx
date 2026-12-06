@@ -618,4 +618,1156 @@ const mat = {
   warmWood: new THREE.MeshStandardMaterial({ color: 0x8b5c2a, roughness: 0.72 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x9ec4ff, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.65 }),
   asphalt: new THREE.MeshStandardMaterial({ map: makeRoadTexture(), roughness: 0.94 }),
-  grass: new THREE.MeshStandardMaterial({ map: makeGrassTexture(), rough
+  grass: new THREE.MeshStandardMaterial({
+  map: makeGrassTexture(),
+  roughness: 0.96
+}),
+water: new THREE.MeshStandardMaterial({
+  color: 0x377acb,
+  roughness: 0.25,
+  metalness: 0.05,
+  transparent: true,
+  opacity: 0.78
+}),
+white: new THREE.MeshStandardMaterial({
+  color: 0xf0ede5,
+  roughness: 0.75
+})
+};
+
+function addBox(parent, size, pos, material, shadow = true) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(size[0], size[1], size[2]),
+    material
+  );
+
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function createTextSprite(
+  text,
+  color = '#ffffff',
+  background = 'rgba(0,0,0,0.55)'
+) {
+  const texture = makeCanvasTexture(512, 160, (ctx, width, height) => {
+    ctx.fillStyle = background;
+    roundRect(ctx, 20, 28, width - 40, height - 56, 26);
+    ctx.fill();
+
+    ctx.fillStyle = color;
+    ctx.font = 'bold 54px Tahoma, Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, width / 2, height / 2 + 2);
+  });
+
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false
+    })
+  );
+
+  sprite.scale.set(4.8, 1.5, 1);
+  return sprite;
+}
+
+function roundRect(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + width, y, x + width, y + height, radius);
+  ctx.arcTo(x + width, y + height, x, y + height, radius);
+  ctx.arcTo(x, y + height, x, y, radius);
+  ctx.arcTo(x, y, x + width, y, radius);
+  ctx.closePath();
+}
+
+function addRoads() {
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    mat.grass
+  );
+
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const verticalRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(14, 260),
+    mat.asphalt
+  );
+
+  verticalRoad.rotation.x = -Math.PI / 2;
+  verticalRoad.position.y = 0.012;
+  verticalRoad.receiveShadow = true;
+  scene.add(verticalRoad);
+
+  const horizontalRoadTexture = makeRoadTexture();
+  horizontalRoadTexture.center.set(0.5, 0.5);
+  horizontalRoadTexture.rotation = Math.PI / 2;
+
+  const horizontalRoad = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 14),
+    new THREE.MeshStandardMaterial({
+      map: horizontalRoadTexture,
+      roughness: 0.94
+    })
+  );
+
+  horizontalRoad.rotation.x = -Math.PI / 2;
+  horizontalRoad.position.y = 0.014;
+  horizontalRoad.receiveShadow = true;
+  scene.add(horizontalRoad);
+
+  [-10, 10].forEach(x => {
+    addBox(
+      scene,
+      [3.2, 0.16, 260],
+      [x, 0.08, 0],
+      mat.sidewalk,
+      false
+    );
+  });
+
+  [-10, 10].forEach(z => {
+    addBox(
+      scene,
+      [260, 0.16, 3.2],
+      [0, 0.1, z],
+      mat.sidewalk,
+      false
+    );
+  });
+
+  [-7.4, 7.4].forEach(x => {
+    addBox(
+      scene,
+      [0.28, 0.18, 260],
+      [x, 0.18, 0],
+      mat.curb,
+      false
+    );
+  });
+
+  [-7.4, 7.4].forEach(z => {
+    addBox(
+      scene,
+      [260, 0.18, 0.28],
+      [0, 0.19, z],
+      mat.curb,
+      false
+    );
+  });
+
+  for (let i = -3; i <= 3; i++) {
+    addBox(
+      scene,
+      [8.5, 0.035, 0.55],
+      [0, 0.05, i * 1.4],
+      mat.white,
+      false
+    );
+
+    addBox(
+      scene,
+      [0.55, 0.035, 8.5],
+      [i * 1.4, 0.055, 0],
+      mat.white,
+      false
+    );
+  }
+}
+
+function addBuilding(x, z, width, depth, height, name, type = 0) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const palettes = [
+    ['#b7b0a4', '#867c72'],
+    ['#a8b7c8', '#617287'],
+    ['#c8aa84', '#8c7056'],
+    ['#aaa7b5', '#69677a'],
+    ['#c9c2b6', '#878178']
+  ];
+
+  const colors = palettes[type % palettes.length];
+
+  const texture = makeBuildingTexture(
+    colors[0],
+    colors[1],
+    Math.max(3, Math.floor(height / 3)),
+    Math.max(2, Math.floor(width / 4))
+  );
+
+  const wallMaterials = [
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.72
+    }),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.72
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0x55555c,
+      roughness: 0.82
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0x3d3d44,
+      roughness: 0.82
+    }),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.72
+    }),
+    new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.72
+    })
+  ];
+
+  const building = new THREE.Mesh(
+    new THREE.BoxGeometry(width, height, depth),
+    wallMaterials
+  );
+
+  building.position.y = height / 2;
+  building.castShadow = true;
+  building.receiveShadow = true;
+  group.add(building);
+
+  const roof = new THREE.Mesh(
+    new THREE.BoxGeometry(width + 0.5, 0.55, depth + 0.5),
+    new THREE.MeshStandardMaterial({
+      color: 0x35363c,
+      roughness: 0.7
+    })
+  );
+
+  roof.position.y = height + 0.28;
+  roof.castShadow = true;
+  group.add(roof);
+
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(1.55, 2.4, 0.08),
+    new THREE.MeshStandardMaterial({
+      color: 0x242a35,
+      roughness: 0.35,
+      metalness: 0.2
+    })
+  );
+
+  door.position.set(0, 1.2, depth / 2 + 0.045);
+  group.add(door);
+
+  const awning = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 0.35, 1.2),
+    new THREE.MeshStandardMaterial({
+      color: type % 2 ? 0x6b3fe7 : 0xc54b5d,
+      roughness: 0.5
+    })
+  );
+
+  awning.position.set(0, 2.85, depth / 2 + 0.4);
+  awning.castShadow = true;
+  group.add(awning);
+
+  if (name) {
+    const sign = createTextSprite(
+      name,
+      '#f4d27a',
+      'rgba(18,18,28,0.72)'
+    );
+
+    sign.position.set(0, 4.1, depth / 2 + 0.18);
+    group.add(sign);
+  }
+
+  scene.add(group);
+  return group;
+}
+
+function addTree(x, z, scale = 1) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.scale.setScalar(scale);
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.38, 3, 8),
+    new THREE.MeshStandardMaterial({
+      color: 0x6f4525,
+      roughness: 0.9
+    })
+  );
+
+  trunk.position.y = 1.5;
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const leafMaterial = new THREE.MeshStandardMaterial({
+    color: 0x2f7b34,
+    roughness: 0.8
+  });
+
+  const leafParts = [
+    [0, 3.2, 1.8],
+    [0.15, 4.35, 1.55],
+    [-0.1, 5.25, 1.15]
+  ];
+
+  leafParts.forEach(part => {
+    const leaves = new THREE.Mesh(
+      new THREE.ConeGeometry(part[2], 2.2, 9),
+      leafMaterial
+    );
+
+    leaves.position.set(part[0], part[1], 0);
+    leaves.castShadow = true;
+    group.add(leaves);
+  });
+
+  scene.add(group);
+  return group;
+}
+
+function addPalm(x, z) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.35, 5.8, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0x8b6338,
+      roughness: 0.85
+    })
+  );
+
+  trunk.position.y = 2.9;
+  trunk.rotation.z = 0.12;
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const leafMaterial = new THREE.MeshStandardMaterial({
+    color: 0x248147,
+    roughness: 0.72
+  });
+
+  for (let i = 0; i < 8; i++) {
+    const leaf = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.06, 3.2),
+      leafMaterial
+    );
+
+    leaf.position.set(0, 5.8, 0);
+    leaf.rotation.y = i * Math.PI / 4;
+    leaf.rotation.x = 0.36;
+    leaf.castShadow = true;
+    group.add(leaf);
+  }
+
+  scene.add(group);
+}
+
+function addLamp(x, z) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.07, 0.1, 5.2, 8),
+    mat.darkMetal
+  );
+
+  pole.position.y = 2.6;
+  pole.castShadow = true;
+  group.add(pole);
+
+  const arm = new THREE.Mesh(
+    new THREE.BoxGeometry(1.2, 0.08, 0.08),
+    mat.darkMetal
+  );
+
+  arm.position.set(0.55, 5.08, 0);
+  group.add(arm);
+
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 12, 10),
+    new THREE.MeshStandardMaterial({
+      color: 0xfff0c2,
+      emissive: 0xffd28a,
+      emissiveIntensity: 1.8
+    })
+  );
+
+  bulb.position.set(1.12, 4.95, 0);
+  group.add(bulb);
+
+  const light = new THREE.PointLight(0xffd8a0, 0.9, 16);
+  light.position.set(1.12, 4.8, 0);
+  group.add(light);
+
+  scene.add(group);
+}
+
+function addBench(x, z, rotationY = 0) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = rotationY;
+
+  addBox(
+    group,
+    [2.2, 0.14, 0.55],
+    [0, 0.55, 0],
+    mat.warmWood
+  );
+
+  addBox(
+    group,
+    [2.2, 0.55, 0.12],
+    [0, 0.9, -0.28],
+    mat.warmWood
+  );
+
+  [-0.82, 0.82].forEach(legX => {
+    addBox(
+      group,
+      [0.09, 0.55, 0.52],
+      [legX, 0.28, 0],
+      mat.darkMetal
+    );
+  });
+
+  scene.add(group);
+}
+
+function addCafeTable(x, z) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+
+  const tableTop = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.75, 0.12, 24),
+    mat.white
+  );
+
+  tableTop.position.y = 0.82;
+  tableTop.castShadow = true;
+  group.add(tableTop);
+
+  const tableLeg = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.08, 0.75, 10),
+    mat.darkMetal
+  );
+
+  tableLeg.position.y = 0.4;
+  group.add(tableLeg);
+
+  for (let i = 0; i < 4; i++) {
+    const chair = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.45, 0.45),
+      new THREE.MeshStandardMaterial({
+        color: 0x7b55ff,
+        roughness: 0.6
+      })
+    );
+
+    chair.position.set(
+      Math.sin(i * Math.PI / 2) * 1.15,
+      0.35,
+      Math.cos(i * Math.PI / 2) * 1.15
+    );
+
+    chair.castShadow = true;
+    group.add(chair);
+  }
+
+  scene.add(group);
+}
+
+function addPark() {
+  const park = new THREE.Mesh(
+    new THREE.CircleGeometry(18, 48),
+    new THREE.MeshStandardMaterial({
+      color: 0x437f3c,
+      roughness: 0.92
+    })
+  );
+
+  park.rotation.x = -Math.PI / 2;
+  park.position.set(-48, 0.035, 46);
+  park.receiveShadow = true;
+  scene.add(park);
+
+  for (let i = 0; i < 10; i++) {
+    const angle = i / 10 * Math.PI * 2;
+
+    addTree(
+      -48 + Math.cos(angle) * (8 + (i % 3) * 2),
+      46 + Math.sin(angle) * (8 + (i % 2) * 2),
+      0.85
+    );
+  }
+
+  addBench(-44, 42, Math.PI * 0.25);
+  addBench(-53, 51, Math.PI * 1.25);
+}
+
+function addBeach() {
+  const sand = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 34),
+    new THREE.MeshStandardMaterial({
+      color: 0xdac28e,
+      roughness: 0.96
+    })
+  );
+
+  sand.rotation.x = -Math.PI / 2;
+  sand.position.set(0, 0.025, -113);
+  sand.receiveShadow = true;
+  scene.add(sand);
+
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 34),
+    mat.water
+  );
+
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, 0.02, -134);
+  scene.add(water);
+
+  for (let i = -5; i <= 5; i += 2) {
+    addPalm(i * 11, -101);
+  }
+}
+
+function buildWorld() {
+  addRoads();
+
+  addBuilding(-30, -30, 15, 14, 26, 'HOTEL', 1);
+  addBuilding(31, -29, 14, 13, 34, 'LUX', 3);
+  addBuilding(-34, 25, 18, 15, 20, 'CAFE', 2);
+  addBuilding(32, 25, 16, 14, 27, 'SHOP', 0);
+  addBuilding(-58, -16, 17, 13, 18, 'HOME', 4);
+  addBuilding(57, -16, 15, 13, 23, 'CLUB', 3);
+  addBuilding(-20, 58, 14, 14, 18, 'SPA', 2);
+  addBuilding(22, 58, 20, 14, 16, 'MALL', 1);
+
+  addPark();
+  addBeach();
+
+  const treePositions = [
+    [-17, -16],
+    [17, -16],
+    [-17, 16],
+    [17, 16],
+    [-12, 32],
+    [12, 32],
+    [-12, -32],
+    [12, -32],
+    [-72, 12],
+    [72, 12],
+    [-72, -38],
+    [72, -38],
+    [-44, -60],
+    [44, -60],
+    [-84, 55],
+    [84, 55]
+  ];
+
+  treePositions.forEach(position => {
+    addTree(position[0], position[1], 0.9);
+  });
+
+  for (let z = -72; z <= 72; z += 20) {
+    addLamp(-11.8, z);
+    addLamp(11.8, z);
+  }
+
+  for (let x = -72; x <= 72; x += 20) {
+    addLamp(x, -11.8);
+    addLamp(x, 11.8);
+  }
+
+  addBench(-15, 15, 0.2);
+  addBench(15, 15, -0.2);
+  addBench(-15, -15, 0.3);
+  addBench(15, -15, -0.3);
+
+  addCafeTable(-31, 13);
+  addCafeTable(-35, 13);
+  addCafeTable(-39, 13);
+  }
+function createSkinMaterial(color) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.58,
+    metalness: 0.02
+  });
+}
+
+function createCharacter(options = {}) {
+  const skin = createSkinMaterial(options.skin || 0xd7a07a);
+  const cloth = new THREE.MeshStandardMaterial({ color: options.cloth || 0x4e63d8, roughness: 0.7 });
+  const cloth2 = new THREE.MeshStandardMaterial({ color: options.cloth2 || 0x222333, roughness: 0.78 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: options.hair || 0x241611, roughness: 0.75 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x111116, roughness: 0.55 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x151820, roughness: 0.2 });
+
+  const root = new THREE.Group();
+  root.userData.parts = {};
+  root.userData.name = options.name || 'Character';
+
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.38, 0.38), cloth2);
+  pelvis.position.y = 1.03;
+  pelvis.castShadow = true;
+  root.add(pelvis);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.58, 1.05, 16), cloth);
+  torso.position.y = 1.72;
+  torso.scale.z = 0.72;
+  torso.castShadow = true;
+  root.add(torso);
+
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 12), cloth);
+  chest.position.y = 2.18;
+  chest.scale.set(1, 0.45, 0.65);
+  chest.castShadow = true;
+  root.add(chest);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.22, 12), skin);
+  neck.position.y = 2.52;
+  root.add(neck);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 18), skin);
+  head.position.y = 2.84;
+  head.scale.set(0.92, 1.08, 0.88);
+  head.castShadow = true;
+  root.add(head);
+
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.36, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.56),
+    hairMat
+  );
+  hair.position.set(0, 2.94, 0.02);
+  hair.scale.set(0.98, 0.75, 0.93);
+  hair.rotation.x = -0.18;
+  hair.castShadow = true;
+  root.add(hair);
+
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), skin);
+  nose.position.set(0, 2.84, 0.31);
+  nose.rotation.x = Math.PI / 2;
+  root.add(nose);
+
+  const mouth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.18, 0.018, 0.01),
+    new THREE.MeshStandardMaterial({ color: 0x884250 })
+  );
+  mouth.position.set(0, 2.68, 0.303);
+  root.add(mouth);
+
+  [-0.11, 0.11].forEach(x => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), eyeMat);
+    eye.position.set(x, 2.9, 0.294);
+    root.add(eye);
+
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.018, 0.018), hairMat);
+    brow.position.set(x, 2.99, 0.30);
+    brow.rotation.z = x > 0 ? -0.12 : 0.12;
+    root.add(brow);
+  });
+
+  function limb(length, radius, material, name) {
+    const g = new THREE.Group();
+    const cyl = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.9, radius, length, 12),
+      material
+    );
+    cyl.position.y = -length / 2;
+    cyl.castShadow = true;
+    g.add(cyl);
+
+    const joint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.04, 12, 8), material);
+    joint.position.y = -length;
+    joint.castShadow = true;
+    g.add(joint);
+
+    root.userData.parts[name] = g;
+    return g;
+  }
+
+  const lArm = limb(0.82, 0.105, skin, 'lArm');
+  lArm.position.set(-0.56, 2.16, 0);
+  lArm.rotation.z = 0.22;
+  root.add(lArm);
+
+  const rArm = limb(0.82, 0.105, skin, 'rArm');
+  rArm.position.set(0.56, 2.16, 0);
+  rArm.rotation.z = -0.22;
+  root.add(rArm);
+
+  const lFore = limb(0.72, 0.09, skin, 'lFore');
+  lFore.position.set(-0.16, -0.75, 0);
+  lFore.rotation.z = -0.1;
+  lArm.add(lFore);
+
+  const rFore = limb(0.72, 0.09, skin, 'rFore');
+  rFore.position.set(0.16, -0.75, 0);
+  rFore.rotation.z = 0.1;
+  rArm.add(rFore);
+
+  const lLeg = limb(0.93, 0.14, cloth2, 'lLeg');
+  lLeg.position.set(-0.23, 0.88, 0);
+  root.add(lLeg);
+
+  const rLeg = limb(0.93, 0.14, cloth2, 'rLeg');
+  rLeg.position.set(0.23, 0.88, 0);
+  root.add(rLeg);
+
+  const lShin = limb(0.86, 0.12, skin, 'lShin');
+  lShin.position.set(0, -0.9, 0);
+  lLeg.add(lShin);
+
+  const rShin = limb(0.86, 0.12, skin, 'rShin');
+  rShin.position.set(0, -0.9, 0);
+  rLeg.add(rShin);
+
+  function shoe(x) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.15, 0.55), shoeMat);
+    s.position.set(x, 0.07, 0.12);
+    s.castShadow = true;
+    root.add(s);
+    return s;
+  }
+
+  root.userData.parts.lShoe = shoe(-0.23);
+  root.userData.parts.rShoe = shoe(0.23);
+
+  root.traverse(obj => {
+    if (obj.isMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
+
+  root.userData.animate = function(t, speed) {
+    const p = root.userData.parts;
+    const walk = Math.min(speed / 4.5, 1);
+    const a = Math.sin(t * 9.5) * 0.55 * walk;
+    const b = Math.sin(t * 9.5 + Math.PI) * 0.55 * walk;
+
+    p.lLeg.rotation.x = a;
+    p.rLeg.rotation.x = b;
+    p.lArm.rotation.x = b * 0.75;
+    p.rArm.rotation.x = a * 0.75;
+    p.lShin.rotation.x = Math.max(0, -a) * 0.65;
+    p.rShin.rotation.x = Math.max(0, -b) * 0.65;
+    p.lShoe.position.y = 0.07 + Math.max(0, Math.sin(t * 9.5)) * 0.08 * walk;
+    p.rShoe.position.y = 0.07 + Math.max(0, Math.sin(t * 9.5 + Math.PI)) * 0.08 * walk;
+    root.position.y = Math.abs(Math.sin(t * 9.5)) * 0.025 * walk;
+  };
+
+  return root;
+}
+
+class Joystick {
+  constructor() {
+    this.zone = document.getElementById('joystick-zone');
+    this.stick = document.getElementById('joystick-stick');
+    this.active = false;
+    this.touchId = null;
+    this.cx = 0;
+    this.cy = 0;
+    this.deltaX = 0;
+    this.deltaY = 0;
+    this.max = 45;
+
+    this.zone.addEventListener('touchstart', e => this.start(e), { passive: false });
+    window.addEventListener('touchmove', e => this.move(e), { passive: false });
+    window.addEventListener('touchend', e => this.end(e), { passive: false });
+    window.addEventListener('touchcancel', e => this.end(e), { passive: false });
+  }
+
+  start(e) {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    this.active = true;
+    this.touchId = t.identifier;
+    const r = this.zone.getBoundingClientRect();
+    this.cx = r.left + r.width / 2;
+    this.cy = r.top + r.height / 2;
+    this.update(t.clientX, t.clientY);
+  }
+
+  move(e) {
+    if (!this.active) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === this.touchId) {
+        e.preventDefault();
+        this.update(t.clientX, t.clientY);
+      }
+    }
+  }
+
+  end(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier === this.touchId) this.reset();
+    }
+  }
+
+  update(x, y) {
+    let dx = x - this.cx;
+    let dy = y - this.cy;
+    const dist = Math.min(Math.hypot(dx, dy), this.max);
+    const ang = Math.atan2(dy, dx);
+    dx = Math.cos(ang) * dist;
+    dy = Math.sin(ang) * dist;
+    this.stick.style.left = 40 + dx + 'px';
+    this.stick.style.top = 40 + dy + 'px';
+    this.deltaX = dx / this.max;
+    this.deltaY = dy / this.max;
+  }
+
+  reset() {
+    this.active = false;
+    this.touchId = null;
+    this.deltaX = 0;
+    this.deltaY = 0;
+    this.stick.style.left = '40px';
+    this.stick.style.top = '40px';
+  }
+}
+
+class FollowCamera {
+  constructor(camera, target) {
+    this.camera = camera;
+    this.target = target;
+    this.angle = saved.cameraAngle || 0;
+    this.distance = 8.2;
+    this.height = 4.3;
+    this.touchId = null;
+    this.lastX = 0;
+
+    window.addEventListener('touchstart', e => {
+      for (const t of e.changedTouches) {
+        if (this.touchId !== null) continue;
+        if (t.target.closest && t.target.closest('#joystick-zone')) continue;
+        if (t.target.closest && t.target.closest('#action-panel')) continue;
+        if (t.target.closest && t.target.closest('#dialogue')) continue;
+        this.touchId = t.identifier;
+        this.lastX = t.clientX;
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.touchId) {
+          this.angle -= (t.clientX - this.lastX) * 0.005;
+          this.lastX = t.clientX;
+        }
+      }
+    }, { passive: true });
+
+    const end = e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === this.touchId) this.touchId = null;
+      }
+    };
+
+    window.addEventListener('touchend', end, { passive: true });
+    window.addEventListener('touchcancel', end, { passive: true });
+  }
+
+  update() {
+    const p = this.target.position;
+    const desired = new THREE.Vector3(
+      p.x + Math.sin(this.angle) * this.distance,
+      p.y + this.height,
+      p.z + Math.cos(this.angle) * this.distance
+    );
+    this.camera.position.lerp(desired, 0.12);
+    this.camera.lookAt(p.x, p.y + 1.65, p.z);
+  }
+}
+
+class Player {
+  constructor() {
+    this.styles = [
+      { skin: 0xd7a07a, cloth: 0x4258d8, cloth2: 0x222333, hair: 0x241611 },
+      { skin: 0xbd825e, cloth: 0xb63d61, cloth2: 0x2d1f2a, hair: 0x101014 },
+      { skin: 0xe5bd90, cloth: 0x1f8a74, cloth2: 0x24323a, hair: 0x8b5a2b },
+      { skin: 0xc98f6a, cloth: 0xe0c168, cloth2: 0x443322, hair: 0x37251d }
+    ];
+
+    this.group = createCharacter(this.styles[state.styleIndex % this.styles.length]);
+    this.group.position.set(saved.position?.x || 0, 0, saved.position?.z || 6);
+    scene.add(this.group);
+    this.speed = 5.2;
+        this.lastSpeed = 0;
+  }
+
+  restyle() {
+    const pos = this.group.position.clone();
+    const rot = this.group.rotation.y;
+    scene.remove(this.group);
+    state.styleIndex = (state.styleIndex + 1) % this.styles.length;
+    this.group = createCharacter(this.styles[state.styleIndex]);
+    this.group.position.copy(pos);
+    this.group.rotation.y = rot;
+    scene.add(this.group);
+    cameraRig.target = this.group;
+  }
+
+  update(delta, joystick, cameraAngle, time) {
+    const input = Math.hypot(joystick.deltaX, joystick.deltaY);
+    this.lastSpeed = 0;
+
+    if (input > 0.05) {
+      const forward = new THREE.Vector3(-Math.sin(cameraAngle), 0, -Math.cos(cameraAngle));
+      const right = new THREE.Vector3(Math.cos(cameraAngle), 0, -Math.sin(cameraAngle));
+      const move = new THREE.Vector3();
+      move.addScaledVector(forward, -joystick.deltaY);
+      move.addScaledVector(right, joystick.deltaX);
+
+      if (move.lengthSq() > 0) {
+        move.normalize();
+        const speed = this.speed * Math.min(input, 1);
+        this.group.position.addScaledVector(move, speed * delta);
+        this.group.rotation.y = Math.atan2(move.x, move.z);
+        this.lastSpeed = speed;
+      }
+    }
+
+    this.group.position.x = THREE.MathUtils.clamp(this.group.position.x, -118, 118);
+    this.group.position.z = THREE.MathUtils.clamp(this.group.position.z, -138, 118);
+
+    if (this.group.userData.animate) {
+      this.group.userData.animate(time, this.lastSpeed);
+    }
+  }
+}
+
+class NPC {
+  constructor(data) {
+    this.data = data;
+    this.group = createCharacter(data.style);
+    this.group.position.set(data.position[0], 0, data.position[1]);
+
+    this.nameSprite = createTextSprite(data.name, '#ffffff', 'rgba(0,0,0,0.52)');
+    this.nameSprite.position.y = 3.65;
+    this.group.add(this.nameSprite);
+
+    scene.add(this.group);
+    this.path = data.path;
+    this.pathIndex = 0;
+    this.speed = data.speed || 2.0;
+    this.lastSpeed = 0;
+  }
+
+  update(delta, time) {
+    const target = this.path[this.pathIndex];
+    const pos = this.group.position;
+    const dx = target[0] - pos.x;
+    const dz = target[1] - pos.z;
+    const dist = Math.hypot(dx, dz);
+    this.lastSpeed = 0;
+
+    if (dist > 0.25) {
+      pos.x += (dx / dist) * this.speed * delta;
+      pos.z += (dz / dist) * this.speed * delta;
+      this.group.rotation.y = Math.atan2(dx / dist, dz / dist);
+      this.lastSpeed = this.speed;
+    } else {
+      this.pathIndex = (this.pathIndex + 1) % this.path.length;
+    }
+
+    this.nameSprite.lookAt(camera.position);
+
+    if (this.group.userData.animate) {
+      this.group.userData.animate(time + this.data.offset, this.lastSpeed);
+    }
+  }
+}
+
+function nearestNPC() {
+  let best = null;
+  let bestD = Infinity;
+  for (const npc of npcs) {
+    const d = player.group.position.distanceTo(npc.group.position);
+    if (d < bestD) { bestD = d; best = npc; }
+  }
+  return { npc: best, distance: bestD };
+}
+
+function closeDialogue() {
+  dialogue.style.display = 'none';
+  dialogueActions.innerHTML = '';
+}
+
+function addChoice(label, callback, className = '') {
+  const b = document.createElement('button');
+  b.className = 'choice-btn ' + className;
+  b.textContent = label;
+  b.addEventListener('click', callback);
+  dialogueActions.appendChild(b);
+}
+
+function showDialogue(name, text, builder) {
+  dialogueName.textContent = name;
+  dialogueText.textContent = text;
+  dialogueActions.innerHTML = '';
+  dialogue.style.display = 'block';
+  if (builder) builder();
+}
+
+function showStatus(text) {
+  showDialogue('سیستم', text, () => addChoice('بستن', closeDialogue, 'secondary'));
+  }
+  function buildDialogue(npc) {
+  const r = state.relationship;
+  showDialogue(npc.data.name + '، ' + npc.data.age + ' ساله', npc.data.greeting, () => {
+    addChoice('معرفی و احوال‌پرسی', () => {
+      r.familiarity += 1; r.trust += 1; updateStats();
+      showDialogue(npc.data.name, 'گفت‌وگوی خوبی بود. حالا بیشتر با هم آشنا شده‌اید.', () => addChoice('ادامه', closeDialogue));
+    });
+    addChoice('گفت‌وگوی صمیمی', () => {
+      if (r.familiarity < 2) {
+        showDialogue(npc.data.name, 'هنوز زود است. اول بیشتر آشنا شویم.', () => addChoice('قبول', closeDialogue, 'secondary'));
+        return;
+      }
+      r.trust += 1; r.romance += 1; updateStats();
+      showDialogue(npc.data.name, 'از این گفت‌وگو خوشم آمد.', () => addChoice('ادامه', closeDialogue));
+    });
+    addChoice('وضعیت رابطه', () => {
+      showDialogue('وضعیت', 'آشنایی: ' + r.familiarity + ' | اعتماد: ' + r.trust + ' | علاقه: ' + r.romance, () => addChoice('بستن', closeDialogue, 'secondary'));
+    });
+    addChoice('خداحافظی', closeDialogue, 'secondary');
+  });
+}
+
+function buildRomance(npc) {
+  const r = state.relationship;
+  if (r.familiarity < 2) {
+    showDialogue(npc.data.name, 'برای تعامل رمانتیک هنوز زود است.', () => addChoice('متوجه شدم', closeDialogue, 'secondary'));
+    return;
+  }
+  const refuse = (text) => showDialogue(npc.data.name, text, () => addChoice('احترام به تصمیم', closeDialogue, 'secondary'));
+  const accept = (text) => showDialogue(npc.data.name, text, () => addChoice('پایان', closeDialogue));
+
+  showDialogue(npc.data.name, 'تعامل را انتخاب کن. لغو فوری همیشه ممکن است.', () => {
+    addChoice('رقص آرام', () => {
+      if (r.trust >= 1) { r.familiarity += 1; r.romance += 1; updateStats(); accept('درخواست رقص پذیرفته شد.'); }
+      else refuse('ترجیح می‌دهم نه.');
+    });
+    addChoice('آغوش', () => {
+      if (r.trust >= 2) { r.trust += 1; r.romance += 1; updateStats(); accept('درخواست آغوش پذیرفته شد.'); }
+      else refuse('هنوز آماده نیستم.');
+    });
+    addChoice('بوسه', () => {
+      if (r.trust >= 3 && r.romance >= 3) { r.romance += 1; updateStats(); accept('درخواست پذیرفته شد.'); }
+      else refuse('رابطه هنوز به این مرحله نرسیده.');
+    });
+    addChoice('زمان خصوصی', () => {
+      if (r.trust >= 4 && r.romance >= 4) {
+        closeDialogue();
+        privateFade.style.display = 'flex';
+        setTimeout(() => { privateFade.style.display = 'none'; r.trust += 1; updateStats(); }, 3500);
+      } else refuse('این دعوت رد شد.');
+    });
+    addChoice('لغو فوری', closeDialogue, 'danger');
+  });
+}
+
+function saveNow(show = false) {
+  saveGame({
+    position: { x: player.group.position.x, z: player.group.position.z },
+    relationship: state.relationship,
+    styleIndex: state.styleIndex,
+    cameraAngle: cameraRig.angle,
+    time: state.time
+  });
+  if (show) showStatus('بازی ذخیره شد.');
+}
+
+function updateDayNight(delta) {
+  state.time += delta * 0.018;
+  if (state.time >= 24) state.time -= 24;
+  const t = state.time;
+  const daylight = Math.max(0.18, Math.sin((t - 6) / 24 * Math.PI * 2));
+  sun.intensity = 0.35 + daylight * 2.2;
+  hemi.intensity = 0.55 + daylight * 1.1;
+  sun.position.set(Math.sin(t / 24 * Math.PI * 2) * 55, 22 + daylight * 45, Math.cos(t / 24 * Math.PI * 2) * 35);
+  const sky = new THREE.Color().setHSL(0.58, 0.55, 0.2 + daylight * 0.45);
+  scene.background = sky;
+  scene.fog.color.copy(sky);
+}
+
+buildWorld();
+
+const player = new Player();
+const joystick = new Joystick();
+const cameraRig = new FollowCamera(camera, player.group);
+
+const npcs = [
+  new NPC({ name: 'سارا', age: 26, greeting: 'سلام. این محله جای آرامی است. دوست داری صحبت کنیم؟',
+    position: [5, -5], path: [[5, -5], [18, -5], [18, 8], [5, 8]], speed: 1.7, offset: 0.2,
+    style: { skin: 0xd8a07a, cloth: 0x8c4de0, cloth2: 0x2b2034, hair: 0x1a1010 } }),
+  new NPC({ name: 'نیما', age: 29, greeting: 'خوش آمدی. من بین کافه و پارک قدم می‌زنم.',
+    position: [-33, 10], path: [[-33, 10], [-45, 30], [-55, 44], [-36, 18]], speed: 1.55, offset: 1.1,
+    style: { skin: 0xc58b68, cloth: 0x2c7a87, cloth2: 0x1d2830, hair: 0x2b1b12 } }),
+  new NPC({ name: 'الناز', age: 24, greeting: 'سلام. شهر در شب خیلی زیباتر می‌شود.',
+    position: [32, 18], path: [[32, 18], [48, 15], [57, -10], [36, -4]], speed: 1.8, offset: 2.0,
+    style: { skin: 0xe1b58e, cloth: 0xc95a62, cloth2: 0x242028, hair: 0x7a4a22 } })
+];
+
+document.getElementById('talk-btn').addEventListener('click', () => {
+  const n = nearestNPC();
+  if (!n.npc || n.distance > 5.4) { showStatus('برای صحبت باید به شخصیت نزدیک‌تر شوی.'); return; }
+  buildDialogue(n.npc);
+});
+
+document.getElementById('romance-btn').addEventListener('click', () => {
+  const n = nearestNPC();
+  if (!n.npc || n.distance > 5.4) { showStatus('برای تعامل باید به شخصیت نزدیک‌تر شوی.'); return; }
+  buildRomance(n.npc);
+});
+
+document.getElementById('style-btn').addEventListener('click', () => { player.restyle(); saveNow(false); });
+document.getElementById('save-btn').addEventListener('click', () => saveNow(true));
+privateFade.addEventListener('click', () => { privateFade.style.display = 'none'; });
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+let saveTimer = 0;
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.08);
+  elapsed += delta;
+  updateDayNight(delta);
+  player.update(delta, joystick, cameraRig.angle, elapsed);
+  for (const npc of npcs) npc.update(delta, elapsed);
+  cameraRig.update();
+  saveTimer += delta;
+  if (saveTimer > 5) { saveTimer = 0; saveNow(false); }
+  renderer.render(scene, camera);
+}
+
+setTimeout(() => { loading.style.display = 'none'; animate(); }, 600);
+
+window.addEventListener('pagehide', () => saveNow(false));
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(false); });
+</script>
+
+</body>
+</html>
