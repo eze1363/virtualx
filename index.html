@@ -4,251 +4,346 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>VIRTUAL X</title>
+
 <style>
-  html, body {
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background: #050510;
-    touch-action: none;
-    font-family: Tahoma, Arial, sans-serif;
-  }
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #060712;
+  touch-action: none;
+  font-family: Tahoma, Arial, sans-serif;
+}
 
-  canvas {
-    display: block;
-  }
+canvas {
+  display: block;
+}
 
-  #hud {
-    position: fixed;
-    top: 10px;
-    right: 10px;
-    color: #ffffff;
-    font-size: 13px;
-    z-index: 10;
-    text-shadow: 0 0 6px #000;
-    background: rgba(0,0,0,0.35);
-    padding: 8px 10px;
-    border-radius: 10px;
-    backdrop-filter: blur(8px);
-  }
+#loading {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at top, #20244c, #050610 70%);
+  color: white;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
 
-  #hud-title {
-    font-weight: bold;
-    color: #f4d27a;
-  }
+#loading-card {
+  width: min(420px, 90vw);
+  padding: 24px;
+  border-radius: 24px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: 0 25px 80px rgba(0,0,0,0.55);
+  backdrop-filter: blur(14px);
+}
 
-  #hud-sub {
-    font-size: 11px;
-    opacity: 0.85;
-    margin-top: 4px;
-  }
+#loading-card h1 {
+  margin: 0 0 8px;
+  color: #f4d27a;
+  letter-spacing: 2px;
+  font-size: 30px;
+}
 
-  #joystick-zone {
-    position: fixed;
-    left: 20px;
-    bottom: 20px;
-    width: 140px;
-    height: 140px;
-    z-index: 20;
-  }
+#loading-card p {
+  margin: 0;
+  color: rgba(255,255,255,0.82);
+  line-height: 1.8;
+  font-size: 13px;
+}
 
-  #joystick-base {
-    position: absolute;
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.12);
-    border: 2px solid rgba(255,255,255,0.35);
-    box-shadow: 0 0 25px rgba(0,0,0,0.4);
-  }
+#age-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: radial-gradient(circle at top, #211d45, #050610 72%);
+  color: white;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+}
 
-  #joystick-stick {
-    position: absolute;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.65);
-    left: 40px;
-    top: 40px;
-    box-shadow: 0 0 18px rgba(0,0,0,0.35);
-  }
+#age-card {
+  width: min(440px, 90vw);
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 24px;
+  padding: 22px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.55);
+  backdrop-filter: blur(14px);
+}
 
+#age-card h1 {
+  margin: 0 0 10px;
+  color: #f4d27a;
+  font-size: 25px;
+}
+
+#age-card p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: rgba(255,255,255,0.86);
+}
+
+#age-card button {
+  width: 100%;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 15px;
+  padding: 14px;
+  color: white;
+  background: linear-gradient(135deg, #7b55ff, #5531d4);
+  font-size: 15px;
+  box-shadow: 0 12px 30px rgba(91,61,220,0.38);
+}
+
+#hud {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 30;
+  color: white;
+  background: rgba(8, 10, 20, 0.62);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  padding: 10px 12px;
+  min-width: 180px;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.28);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+}
+
+#hud-title {
+  color: #f4d27a;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+#hud-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: rgba(255,255,255,0.78);
+  line-height: 1.6;
+}
+
+#hud-stats {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 4px;
+  font-size: 10px;
+}
+
+.stat {
+  background: rgba(255,255,255,0.08);
+  border-radius: 9px;
+  padding: 5px;
+  text-align: center;
+}
+
+#joystick-zone {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  width: 142px;
+  height: 142px;
+  z-index: 40;
+}
+
+#joystick-base {
+  position: absolute;
+  width: 142px;
+  height: 142px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.15), rgba(255,255,255,0.04));
+  border: 2px solid rgba(255,255,255,0.28);
+  box-shadow: 0 0 35px rgba(0,0,0,0.42);
+}
+
+#joystick-stick {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  left: 40px;
+  top: 40px;
+  background: radial-gradient(circle at 30% 25%, #fff, rgba(255,255,255,0.52));
+  box-shadow: 0 12px 28px rgba(0,0,0,0.4);
+}
+
+#action-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 14px;
+  width: 184px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-btn {
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 14px;
+  padding: 11px 12px;
+  color: white;
+  background: rgba(20, 22, 36, 0.82);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.36);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+}
+
+.game-btn.primary {
+  background: linear-gradient(135deg, rgba(112,72,255,0.92), rgba(62,44,180,0.92));
+}
+
+.game-btn:active {
+  transform: scale(0.97);
+}
+
+#dialogue {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 178px;
+  z-index: 60;
+  background: rgba(8, 10, 20, 0.9);
+  color: white;
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 20px;
+  padding: 15px;
+  display: none;
+  box-shadow: 0 18px 55px rgba(0,0,0,0.55);
+  backdrop-filter: blur(15px);
+}
+
+#dialogue-name {
+  color: #f4d27a;
+  font-weight: bold;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+#dialogue-text {
+  font-size: 13px;
+  line-height: 1.85;
+  margin-bottom: 12px;
+  color: rgba(255,255,255,0.9);
+}
+
+#dialogue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice-btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 9px 11px;
+  color: white;
+  background: #6248d7;
+  font-size: 12px;
+}
+
+.choice-btn.secondary {
+  background: #3a3c4a;
+}
+
+.choice-btn.danger {
+  background: #a3344a;
+}
+
+#private-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: radial-gradient(circle, #15162c, #03040a);
+  color: white;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+}
+
+#private-fade div {
+  max-width: 360px;
+  line-height: 1.9;
+}
+
+#private-fade h2 {
+  color: #f4d27a;
+}
+
+#error-log {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  max-height: 44%;
+  overflow-y: auto;
+  background: rgba(185,0,0,0.94);
+  color: white;
+  font: 12px monospace;
+  padding: 8px;
+  display: none;
+  z-index: 999;
+  white-space: pre-wrap;
+  direction: ltr;
+}
+
+@media (max-width: 420px) {
   #action-panel {
-    position: fixed;
-    right: 12px;
-    bottom: 16px;
-    width: 180px;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    width: 166px;
   }
 
   .game-btn {
-    border: 0;
-    border-radius: 12px;
-    padding: 11px 12px;
-    color: white;
-    background: rgba(30, 30, 45, 0.82);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-    backdrop-filter: blur(10px);
-    font-size: 13px;
+    font-size: 11px;
+    padding: 10px;
   }
 
-  .game-btn:active {
-    transform: scale(0.97);
-    background: rgba(80, 65, 120, 0.95);
+  #hud {
+    min-width: 150px;
   }
-
-  #dialogue {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: 175px;
-    z-index: 40;
-    background: rgba(10, 10, 20, 0.88);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 16px;
-    padding: 14px;
-    display: none;
-    box-shadow: 0 10px 35px rgba(0,0,0,0.5);
-    backdrop-filter: blur(12px);
-  }
-
-  #dialogue-name {
-    color: #f4d27a;
-    font-weight: bold;
-    margin-bottom: 8px;
-  }
-
-  #dialogue-text {
-    font-size: 13px;
-    line-height: 1.8;
-    margin-bottom: 12px;
-  }
-
-  #dialogue-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .choice-btn {
-    border: 0;
-    border-radius: 10px;
-    padding: 9px 10px;
-    color: #fff;
-    background: #5d45c8;
-    font-size: 12px;
-  }
-
-  .choice-btn.secondary {
-    background: #3a3a4a;
-  }
-
-  .choice-btn.danger {
-    background: #9e2f45;
-  }
-
-  #age-gate {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: radial-gradient(circle at top, #201b3d, #050510 65%);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 22px;
-  }
-
-  #age-card {
-    max-width: 420px;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 22px;
-    padding: 22px;
-    box-shadow: 0 20px 55px rgba(0,0,0,0.45);
-    text-align: right;
-  }
-
-  #age-card h1 {
-    margin: 0 0 10px;
-    color: #f4d27a;
-    font-size: 24px;
-  }
-
-  #age-card p {
-    font-size: 13px;
-    line-height: 1.9;
-    color: rgba(255,255,255,0.85);
-  }
-
-  #age-card button {
-    width: 100%;
-    margin-top: 10px;
-    border: 0;
-    border-radius: 14px;
-    padding: 13px;
-    color: #fff;
-    background: #6b3fe7;
-    font-size: 15px;
-  }
-
-  #private-fade {
-    position: fixed;
-    inset: 0;
-    z-index: 150;
-    background: #050510;
-    color: white;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 24px;
-  }
-
-  #private-fade div {
-    max-width: 340px;
-    line-height: 1.9;
-  }
-
-  #error-log {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    max-height: 40%;
-    overflow-y: auto;
-    background: rgba(190,0,0,0.92);
-    color: #fff;
-    font: 12px monospace;
-    padding: 8px;
-    display: none;
-    z-index: 999;
-    white-space: pre-wrap;
-    direction: ltr;
-  }
+}
 </style>
 </head>
+
 <body>
+
+<div id="loading">
+  <div id="loading-card">
+    <h1>VIRTUAL X</h1>
+    <p>در حال ساخت محله، نورپردازی، کاراکترها و سیستم روابط...</p>
+  </div>
+</div>
 
 <div id="age-gate">
   <div id="age-card">
     <h1>VIRTUAL X</h1>
     <p>
       این نسخه شامل سیستم روابط بزرگسالانه غیرصریح است.
-      برای ادامه باید تایید کنید که ۱۸ سال یا بیشتر دارید.
-      همه تعاملات در بازی بر پایه رضایت، امکان رد کردن و لغو فوری طراحی شده‌اند.
+      ادامه فقط برای کاربران ۱۸ سال یا بیشتر مجاز است.
+      همه تعاملات بر پایه رضایت، امکان رد کردن و لغو فوری طراحی شده‌اند.
     </p>
     <button id="age-confirm">من ۱۸ سال یا بیشتر دارم</button>
   </div>
 </div>
 
 <div id="hud">
-  <div id="hud-title">VIRTUAL X — v0.1</div>
-  <div id="hud-sub">محله آزمایشی، حرکت، دوربین، ذخیره، چارچوب روابط ۱۸+</div>
+  <div id="hud-title">VIRTUAL X — High Detail v0.2</div>
+  <div id="hud-sub">محله شهری، کاراکترهای کامل، NPC، گفتگو، رابطه و ذخیره</div>
+  <div id="hud-stats">
+    <div class="stat">آشنایی<br><span id="stat-fam">0</span></div>
+    <div class="stat">اعتماد<br><span id="stat-trust">0</span></div>
+    <div class="stat">علاقه<br><span id="stat-rom">0</span></div>
+  </div>
 </div>
 
 <div id="error-log"></div>
@@ -259,8 +354,9 @@
 </div>
 
 <div id="action-panel">
-  <button class="game-btn" id="talk-btn">صحبت با نزدیک‌ترین NPC</button>
+  <button class="game-btn primary" id="talk-btn">صحبت با نزدیک‌ترین NPC</button>
   <button class="game-btn" id="romance-btn">تعامل رمانتیک مجاز</button>
+  <button class="game-btn" id="style-btn">تغییر ظاهر</button>
   <button class="game-btn" id="save-btn">ذخیره دستی</button>
 </div>
 
@@ -274,9 +370,10 @@
   <div>
     <h2>زمان خصوصی</h2>
     <p>
-      تعامل بزرگسالانه به صورت غیرصریح و fade-to-black نمایش داده می‌شود.
-      هر دو شخصیت بزرگسال هستند و تعامل فقط با رضایت انجام می‌شود.
+      این بخش به‌صورت غیرصریح و fade-to-black نمایش داده می‌شود.
+      هر دو شخصیت بزرگسال هستند و تعامل فقط با رضایت انجام شده است.
     </p>
+    <p style="font-size:12px;opacity:.75">برای لغو فوری، صفحه را لمس کن.</p>
   </div>
 </div>
 
@@ -289,23 +386,236 @@
 </script>
 
 <script>
-window.onerror = function(msg, url, line) {
+window.addEventListener('error', function(e) {
   var log = document.getElementById('error-log');
   log.style.display = 'block';
-  log.innerHTML += '<div>Error: ' + msg + ' | line: ' + line + '</div>';
-};
-
-document.getElementById('age-confirm').addEventListener('click', function() {
-  localStorage.setItem('virtualx_age_confirmed', 'yes');
-  document.getElementById('age-gate').style.display = 'none';
+  log.innerHTML += 'Error: ' + e.message + '\nLine: ' + e.lineno + '\n\n';
 });
 
-if (localStorage.getItem('virtualx_age_confirmed') === 'yes') {
-  document.getElementById('age-gate').style.display = 'none';
-}
+window.addEventListener('unhandledrejection', function(e) {
+  var log = document.getElementById('error-log');
+  log.style.display = 'block';
+  log.innerHTML += 'Promise Error: ' + e.reason + '\n\n';
+});
 </script>
 
-<script type="module" src="./src/main.js"></script>
+<script type="module">
+import * as THREE from 'three';
 
-</body>
-</html>
+const SAVE_KEY = 'virtualx_high_detail_save_v2';
+
+const loading = document.getElementById('loading');
+const ageGate = document.getElementById('age-gate');
+const ageConfirm = document.getElementById('age-confirm');
+const dialogue = document.getElementById('dialogue');
+const dialogueName = document.getElementById('dialogue-name');
+const dialogueText = document.getElementById('dialogue-text');
+const dialogueActions = document.getElementById('dialogue-actions');
+const privateFade = document.getElementById('private-fade');
+
+const statFam = document.getElementById('stat-fam');
+const statTrust = document.getElementById('stat-trust');
+const statRom = document.getElementById('stat-rom');
+
+function saveGame(data) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+if (localStorage.getItem('virtualx_age_confirmed') !== 'yes') {
+  ageGate.style.display = 'flex';
+}
+
+ageConfirm.addEventListener('click', () => {
+  localStorage.setItem('virtualx_age_confirmed', 'yes');
+  ageGate.style.display = 'none';
+});
+
+const saved = loadGame() || {};
+
+const state = {
+  relationship: saved.relationship || {
+    familiarity: 0,
+    trust: 0,
+    romance: 0
+  },
+  styleIndex: saved.styleIndex || 0,
+  time: saved.time || 9.2
+};
+
+function updateStats() {
+  statFam.textContent = state.relationship.familiarity;
+  statTrust.textContent = state.relationship.trust;
+  statRom.textContent = state.relationship.romance;
+}
+
+updateStats();
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xa9c7e8, 45, 155);
+
+const camera = new THREE.PerspectiveCamera(
+  62,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  500
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.35));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const hemi = new THREE.HemisphereLight(0xddeeff, 0x314027, 1.5);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(35, 60, 22);
+sun.castShadow = true;
+sun.shadow.mapSize.width = 1024;
+sun.shadow.mapSize.height = 1024;
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 140;
+sun.shadow.camera.left = -70;
+sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70;
+sun.shadow.camera.bottom = -70;
+scene.add(sun);
+
+const fillLight = new THREE.DirectionalLight(0x9bb8ff, 0.5);
+fillLight.position.set(-30, 18, -20);
+scene.add(fillLight);
+
+function makeCanvasTexture(width, height, draw) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  draw(ctx, width, height);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeGrassTexture() {
+  const tex = makeCanvasTexture(512, 512, (x, w, h) => {
+    x.fillStyle = '#567f3c';
+    x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) {
+      const g = 70 + Math.random() * 70;
+      x.fillStyle = `rgba(${g * 0.55}, ${g}, ${g * 0.35}, ${0.14 + Math.random() * 0.18})`;
+      x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 2 + Math.random() * 4);
+    }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(18, 18);
+  return tex;
+}
+
+function makeRoadTexture() {
+  const tex = makeCanvasTexture(256, 1024, (x, w, h) => {
+    x.fillStyle = '#2f3033';
+    x.fillRect(0, 0, w, h);
+
+    for (let i = 0; i < 900; i++) {
+      const v = 30 + Math.random() * 40;
+      x.fillStyle = `rgba(${v},${v},${v},0.25)`;
+      x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+
+    x.fillStyle = '#202124';
+    x.fillRect(0, 0, 7, h);
+    x.fillRect(w - 7, 0, 7, h);
+
+    x.strokeStyle = '#e7d25b';
+    x.lineWidth = 5;
+    x.setLineDash([48, 38]);
+    x.beginPath();
+    x.moveTo(w / 2, 0);
+    x.lineTo(w / 2, h);
+    x.stroke();
+
+    x.setLineDash([]);
+    x.strokeStyle = '#f2f2f2';
+    x.lineWidth = 3;
+    x.beginPath();
+    x.moveTo(24, 0);
+    x.lineTo(24, h);
+    x.moveTo(w - 24, 0);
+    x.lineTo(w - 24, h);
+    x.stroke();
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 12);
+  return tex;
+}
+
+function makeBuildingTexture(colorA, colorB, floors, cols) {
+  return makeCanvasTexture(512, 768, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, colorA);
+    g.addColorStop(1, colorB);
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+
+    for (let i = 0; i < 450; i++) {
+      x.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`;
+      x.fillRect(Math.random() * w, Math.random() * h, 1, 1 + Math.random() * 8);
+    }
+
+    const padX = 42;
+    const padY = 40;
+    const cellW = (w - padX * 2) / cols;
+    const cellH = (h - padY * 2) / floors;
+
+    for (let f = 0; f < floors; f++) {
+      for (let c = 0; c < cols; c++) {
+        const wx = padX + c * cellW + cellW * 0.17;
+        const wy = padY + f * cellH + cellH * 0.18;
+        const ww = cellW * 0.58;
+        const wh = cellH * 0.52;
+
+        const lit = Math.random() > 0.34;
+        x.fillStyle = lit ? '#ffe9a6' : '#172136';
+        x.fillRect(wx, wy, ww, wh);
+
+        const shine = x.createLinearGradient(wx, wy, wx + ww, wy + wh);
+        shine.addColorStop(0, 'rgba(255,255,255,0.28)');
+        shine.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+        shine.addColorStop(1, 'rgba(255,255,255,0.18)');
+        x.fillStyle = shine;
+        x.fillRect(wx, wy, ww, wh);
+
+        x.strokeStyle = 'rgba(30,40,60,0.65)';
+        x.lineWidth = 3;
+        x.strokeRect(wx, wy, ww, wh);
+      }
+    }
+  });
+}
+
+const mat = {
+  sidewalk: new THREE.MeshStandardMaterial({ color: 0xcfcac1, roughness: 0.88 }),
+  curb: new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: 0.9 }),
+  darkMetal: new THREE.MeshStandardMaterial({ color: 0x22242a, roughness: 0.45, metalness: 0.65 }),
+  warmWood: new THREE.MeshStandardMaterial({ color: 0x8b5c2a, roughness: 0.72 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x9ec4ff, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.65 }),
+  asphalt: new THREE.MeshStandardMaterial({ map: makeRoadTexture(), roughness: 0.94 }),
+  grass: new THREE.MeshStandardMaterial({ map: makeGrassTexture(), rough
